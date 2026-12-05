@@ -1,320 +1,231 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Таблица ауры</title>
+  <title>Участники и очки ауры</title>
 
   <style>
-    * {
-      box-sizing: border-box;
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2a37;
+      --muted: #5b6b82;
+      --border: #e6e9f0;
+      --accent: #5548d9;
     }
+
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
       min-height: 100vh;
-      padding: 40px 20px;
-      color: #f5f3ff;
-      font-family: Arial, sans-serif;
-      background:
-        radial-gradient(ellipse at top, #30204c 0%, transparent 55%),
-        #100d18;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
     }
 
     .container {
-      width: min(760px, 100%);
-      margin: 0 auto;
+      max-width: 1100px;
+      margin: 24px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 20px;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
     }
 
     h1 {
-      margin-bottom: 8px;
-      font-size: clamp(32px, 7vw, 52px);
-      text-align: center;
+      max-width: 1100px;
+      margin: 30px auto 0;
+      padding: 0 16px;
+      font-size: clamp(24px, 4vw, 34px);
     }
 
-    .subtitle {
-      margin: 0 0 30px;
-      color: #b7acc9;
-      text-align: center;
+    h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
     }
 
-    .panel {
-      padding: 24px;
-      border: 1px solid #443454;
-      border-radius: 20px;
-      background: rgba(31, 24, 42, 0.9);
-      box-shadow: 0 18px 60px #0005;
+    .intro {
+      color: var(--muted);
+      margin: 0;
     }
 
-    .add-form {
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 11px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .aura-cell {
       display: flex;
-      gap: 10px;
-      margin-bottom: 22px;
-    }
-
-    input {
-      min-width: 0;
-      padding: 12px 14px;
-      color: #f5f3ff;
-      font: inherit;
-      border: 1px solid #554467;
-      border-radius: 10px;
-      outline: none;
-      background: #191322;
-    }
-
-    input:focus {
-      border-color: #b88aff;
-    }
-
-    .add-form input {
-      flex: 1;
-    }
-
-    button {
-      padding: 11px 15px;
-      color: white;
-      font: inherit;
-      font-weight: 700;
-      border: 0;
-      border-radius: 10px;
-      cursor: pointer;
-      background: #8d5be8;
-    }
-
-    button:hover {
-      filter: brightness(1.12);
-    }
-
-    .participant {
-      display: grid;
-      grid-template-columns: 42px minmax(100px, 1fr) 120px auto;
       align-items: center;
-      gap: 12px;
-      padding: 13px 0;
-      border-bottom: 1px solid #392e46;
+      gap: 10px;
+      min-width: 150px;
     }
 
-    .participant:last-child {
-      border-bottom: 0;
+    .aura-track {
+      height: 12px;
+      flex: 1;
+      min-width: 55px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #edf0f6;
+    }
+
+    .aura-bar {
+      height: 100%;
+      border-radius: inherit;
+    }
+
+    .aura-value {
+      min-width: 35px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
 
     .rank {
-      color: #bba8d5;
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .name-input {
-      width: 100%;
-    }
-
-    .points-input {
-      width: 100%;
-      text-align: right;
-    }
-
-    .delete-button {
-      padding: 10px 12px;
-      background: #533747;
-    }
-
-    .total {
-      margin-top: 20px;
-      color: #c9b8df;
-      text-align: right;
+      color: var(--muted);
+      width: 36px;
     }
 
     .empty {
-      padding: 24px 0;
-      color: #b7acc9;
+      color: var(--muted);
       text-align: center;
+      padding: 24px 8px;
     }
 
-    @media (max-width: 540px) {
-      body {
-        padding: 24px 12px;
+    @media (max-width: 760px) {
+      .container {
+        grid-template-columns: 1fr;
       }
 
-      .panel {
-        padding: 16px;
+      section {
+        padding: 14px;
       }
 
-      .participant {
-        grid-template-columns: 28px minmax(80px, 1fr) 85px auto;
-        gap: 7px;
-      }
-
-      .delete-button {
-        padding: 10px;
-      }
-
-      .add-form {
-        flex-wrap: wrap;
-      }
-
-      .add-form input {
-        flex-basis: 100%;
+      th, td {
+        padding: 9px 5px;
       }
     }
   </style>
 </head>
 
 <body>
+  <h1>Участники и очки ауры</h1>
+
   <main class="container">
-    <h1>✨ Таблица ауры</h1>
-    <p class="subtitle">Участники и их очки ауры</p>
+    <section>
+      <h2>Об участниках</h2>
+      <p class="intro">
+        Здесь отображаются участники и их очки ауры.
+      </p>
+    </section>
 
-    <section class="panel">
-      <form class="add-form" id="addForm">
-        <input
-          id="newName"
-          type="text"
-          placeholder="Имя участника"
-          maxlength="40"
-          required
-        >
-        <input
-          id="newPoints"
-          type="number"
-          placeholder="Очки"
-          value="0"
-          step="1"
-        >
-        <button type="submit">Добавить</button>
-      </form>
-
-      <div id="participantsList"></div>
-      <div class="total" id="total"></div>
+    <section>
+      <h2>Таблица участников</h2>
+      <table aria-label="Участники и очки ауры">
+        <thead>
+          <tr>
+            <th>№</th>
+            <th>Имя</th>
+            <th>Очки ауры</th>
+          </tr>
+        </thead>
+        <tbody id="participantsTable"></tbody>
+      </table>
     </section>
   </main>
 
   <script>
-    // Начальный список участников.
-    // Измените имена и очки здесь, если хотите задать другие значения.
+    /*
+      РЕДАКТИРУЙТЕ ДАННЫЕ ТОЛЬКО ЗДЕСЬ — В КОДЕ САЙТА.
+      aura: число от 0 до 100.
+    */
     const participants = [
-      { name: "Олег", points: 0 },
-      { name: "Арсений", points: 1700 },
-      { name: "Маша", points: 1685 },
-      { name: "Миша", points: 0 },
-      { name: "Мира", points: 0 },
-      { name: "Аня", points: 0 },
-      { name: "Ваня", points: 0 },
-      { name: "Влад", points: 0 },
-      { name: "Коля", points: 0 }
+      { name: "Анна", aura: 72 },
+      { name: "Максим", aura: 45 },
+      { name: "Ирина", aura: 88 }
     ];
 
-    const storageKey = "auraParticipants";
-
-    // Если данные уже сохранялись в этом браузере, загружаем их.
-    let savedParticipants;
-
-    try {
-      savedParticipants = JSON.parse(localStorage.getItem(storageKey));
-    } catch {
-      savedParticipants = null;
+    function getAuraColor(value) {
+      const aura = Math.max(0, Math.min(100, value));
+      const hue = 210 - aura * 2.1;
+      return `hsl(${hue}, 90%, 60%)`;
     }
 
-    let people = Array.isArray(savedParticipants)
-      ? savedParticipants
-      : participants;
+    function renderParticipants() {
+      const table = document.getElementById("participantsTable");
 
-    const list = document.getElementById("participantsList");
-    const total = document.getElementById("total");
-    const addForm = document.getElementById("addForm");
-
-    function save() {
-      localStorage.setItem(storageKey, JSON.stringify(people));
-    }
-
-    function render() {
-      // Сортируем по очкам: больше очков — выше в рейтинге.
-      people.sort((a, b) => Number(b.points) - Number(a.points));
-      list.replaceChildren();
-
-      if (people.length === 0) {
-        const message = document.createElement("div");
-        message.className = "empty";
-        message.textContent = "Пока нет участников. Добавьте первого!";
-        list.append(message);
+      if (participants.length === 0) {
+        table.innerHTML = `
+          <tr>
+            <td class="empty" colspan="3">Пока нет участников</td>
+          </tr>
+        `;
+        return;
       }
 
-      people.forEach((person, index) => {
-        const row = document.createElement("div");
-        row.className = "participant";
+      // Сортировка по очкам: больше очков — выше в списке.
+      const sorted = [...participants].sort((a, b) => b.aura - a.aura);
 
-        const rank = document.createElement("div");
-        rank.className = "rank";
-        rank.textContent = `#${index + 1}`;
+      for (const [index, participant] of sorted.entries()) {
+        const aura = Math.max(0, Math.min(100, Number(participant.aura) || 0));
+        const row = document.createElement("tr");
 
-        const name = document.createElement("input");
-        name.className = "name-input";
-        name.type = "text";
-        name.maxLength = 40;
-        name.value = person.name;
-        name.setAttribute("aria-label", "Имя участника");
-        name.addEventListener("input", () => {
-          person.name = name.value;
-          save();
-        });
+        const rankCell = document.createElement("td");
+        rankCell.className = "rank";
+        rankCell.textContent = index + 1;
 
-        const points = document.createElement("input");
-        points.className = "points-input";
-        points.type = "number";
-        points.step = "1";
-        points.value = Number(person.points) || 0;
-        points.setAttribute("aria-label", "Очки ауры");
-        points.addEventListener("input", () => {
-          person.points = Number(points.value) || 0;
-          save();
-          render();
-        });
+        const nameCell = document.createElement("td");
+        nameCell.textContent = participant.name;
 
-        const remove = document.createElement("button");
-        remove.className = "delete-button";
-        remove.type = "button";
-        remove.textContent = "Удалить";
-        remove.addEventListener("click", () => {
-          people = people.filter(item => item !== person);
-          save();
-          render();
-        });
+        const auraCell = document.createElement("td");
+        const auraLayout = document.createElement("div");
+        auraLayout.className = "aura-cell";
 
-        row.append(rank, name, points, remove);
-        list.append(row);
-      });
+        const track = document.createElement("div");
+        track.className = "aura-track";
 
-      const sum = people.reduce(
-        (result, person) => result + (Number(person.points) || 0),
-        0
-      );
+        const bar = document.createElement("div");
+        bar.className = "aura-bar";
+        bar.style.width = `${aura}%`;
+        bar.style.backgroundColor = getAuraColor(aura);
 
-      total.textContent =
-        `Участников: ${people.length} · Всего очков: ${sum}`;
+        const value = document.createElement("span");
+        value.className = "aura-value";
+        value.textContent = aura;
+
+        track.appendChild(bar);
+        auraLayout.append(track, value);
+        auraCell.appendChild(auraLayout);
+
+        row.append(rankCell, nameCell, auraCell);
+        table.appendChild(row);
+      }
     }
 
-    addForm.addEventListener("submit", event => {
-      event.preventDefault();
-
-      const nameInput = document.getElementById("newName");
-      const pointsInput = document.getElementById("newPoints");
-      const name = nameInput.value.trim();
-
-      if (!name) return;
-
-      people.push({
-        name,
-        points: Number(pointsInput.value) || 0
-      });
-
-      save();
-      render();
-      addForm.reset();
-      pointsInput.value = "0";
-      nameInput.focus();
-    });
-
-    render();
+    renderParticipants();
   </script>
 </body>
 </html>
