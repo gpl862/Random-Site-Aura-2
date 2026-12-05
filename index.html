@@ -1,236 +1,377 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Участники и очки ауры</title>
-
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Участники и очки ауры — сортировка по ауре</title>
   <style>
     :root {
-      --bg: #f5f7fb;
+      --bg: #f7f8fb;
       --card: #ffffff;
       --text: #1f2a37;
       --muted: #5b6b82;
       --border: #e6e9f0;
-      --accent: #5548d9;
+      --accent: #4b6cb7;
     }
-
-    * { box-sizing: border-box; }
-
+    html, body { height: 100%; }
     body {
       margin: 0;
-      min-height: 100vh;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.45;
+      line-height: 1.4;
     }
-
     .container {
       max-width: 1100px;
       margin: 24px auto;
       padding: 0 16px;
       display: grid;
-      grid-template-columns: 1fr 1.3fr;
+      grid-template-columns: 1fr 1fr;
       gap: 20px;
     }
-
     section {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 18px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      padding: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.04);
     }
+    h2 { font-size: 1.05em; margin: 0 0 8px; }
 
-    h1 {
-      max-width: 1100px;
-      margin: 30px auto 0;
-      padding: 0 16px;
-      font-size: clamp(24px, 4vw, 34px);
-    }
-
-    h2 {
-      margin: 0 0 14px;
-      font-size: 18px;
-    }
-
-    .intro {
-      color: var(--muted);
-      margin: 0;
-    }
-
-    table {
+    /* Форма добавления */
+    #add-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+    #add-form input {
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
       width: 100%;
-      border-collapse: collapse;
     }
-
-    th, td {
-      padding: 11px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
+    #add-form button {
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f3f6ff;
+      cursor: pointer;
     }
+    #add-form button:hover { background: #eef2ff; }
 
-    th {
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .aura-cell {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 150px;
-    }
-
-    .aura-track {
-      height: 12px;
-      flex: 1;
-      min-width: 55px;
-      overflow: hidden;
-      border-radius: 99px;
-      background: #edf0f6;
-    }
-
+    /* Таблица участников */
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
     .aura-bar {
-      height: 1000000000000000000000000000%;
-      border-radius: inherit;
+      height: 14px;
+      border-radius: 7px;
+      color: #fff;
+      display: inline-block;
+      min-width: 58px;
+      line-height: 14px;
+      font-size: 11px;
+      text-align: right;
+      padding-right: 6px;
+      white-space: nowrap;
+    }
+    .row-actions button { margin-right: 6px; }
+
+    /* Режим редактирования строки (встроенный) */
+    .edit-input { width: 100%; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; }
+
+    /* JSON секция */
+    #jsonEditor { width: 100%; height: 160px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    #exportArea { width: 100%; height: 100px; margin-top: 6px; }
+
+    /* Контейнер кнопки сортировки */
+    #sortControls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+
+    /* Мобильная адаптация */
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
     }
 
-    .aura-value {
-      min-width: 35px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .rank {
-      color: var(--muted);
-      width: 36px;
-    }
-
-    .empty {
-      color: var(--muted);
-      text-align: center;
-      padding: 24px 8px;
-    }
-
-    @media (max-width: 760px) {
-      .container {
-        grid-template-columns: 1fr;
-      }
-
-      section {
-        padding: 14px;
-      }
-
-      th, td {
-        padding: 9px 5px;
-      }
-    }
+    .muted { color: var(--muted); font-size: 0.95em; }
   </style>
 </head>
-
 <body>
-  <h1>Участники и очки ауры</h1>
+  <div class="container">
+    <!-- Раздел: управление данными (добавление, экспорт/импорт JSON) -->
+    <section aria-label="Управление данными">
+      <h2>Добавить участника</h2>
+      <form id="add-form" onsubmit="return false;">
+        <input id="nameInput" placeholder="Имя участника" />
+        <input id="scoreInput" placeholder="Очки" />
+        <button id="addBtn" title="Добавить участника">Добавить</button>
+      </form>
 
-  <main class="container">
-    <section>
-      <h2>Об участниках</h2>
-      <p class="intro">
-        Здесь отображаются участники и их очки ауры.
-      </p>
+      <div id="sortControls" aria-label="Сортировка по ауре">
+        <button id="sortBtn" title="Сортировать по ауре (убывание)">Сортировать по ауре (убывание)</button>
+      </div>
+
+      <h2 style="margin-top:14px;">Редактирование через JSON</h2>
+      <textarea id="jsonEditor" placeholder="JSON-массив участников, например: [{\"id\":1,\"name\":\"Анна\",\"score\":72}]"></textarea>
+      <div style="margin-top:6px;">
+        <button id="applyJsonBtn">Применить JSON</button>
+        <button id="exportBtn" style="margin-left:8px;">Экспорт JSON</button>
+      </div>
+      <textarea id="exportArea" readonly placeholder="Скопируйте сюда экспортированный JSON"></textarea>
     </section>
 
-    <section>
-      <h2>Таблица участников</h2>
-      <table aria-label="Участники и очки ауры">
+    <!-- Раздел: таблица участников -->
+    <section aria-label="Участники и очки">
+      <h2>Участники и очки</h2>
+      <p class="muted" style="margin:0 0 8px;">
+        Таблица отсортирована по ауре: чем выше число, тем выше участник в списке.
+      </p>
+      <table id="participantsTable" aria-label="Участники и очки">
         <thead>
           <tr>
-            <th>№</th>
             <th>Имя</th>
-            <th>Очки ауры</th>
+            <th>Очки</th>
+            <th>Действия</th>
           </tr>
         </thead>
-        <tbody id="participantsTable"></tbody>
+        <tbody>
+          <!-- строки динамически заполняются скриптом -->
+        </tbody>
       </table>
+      <p class="muted" style="margin-top:8px;">
+        Данные сохраняются в локальном хранилище (localStorage) вашего браузера.
+      </p>
     </section>
-  </main>
+  </div>
 
   <script>
-    /*
-      РЕДАКТИРУЙТЕ ДАННЫЕ ТОЛЬКО ЗДЕСЬ — В КОДЕ САЙТА.
-      aura: число от 0 до 100.
-    */
-    const participants = [
-      { name: "Аня", aura: 0 },
-      { name: "Олег", aura: 1500 },
-      { name: "Арсений", aura: 1700 },
-      { name: "Маша", aura: 1685 },
-      { name: "Миша", aura: 45 },
-      { name: "Коля", aura: 45 },
-      { name: "Матвей", aura: 100 },
-      { name: "Ваня", aura: 1500 }
-    ];
+    // Данные и состояние
+    let participants = [];
+    let nextId = 1;
 
-    function getAuraColor(value) {
-      const aura = Math.max(0, Math.min(100, value));
-      const hue = 210 - aura * 2.1;
-      return `hsl(${hue}, 90%, 60%)`;
+    // Безопасная конвертация очков для сортировки
+    function numericScore(p) {
+      const n = Number(p?.score);
+      return Number.isNaN(n) ? 0 : n;
     }
 
-    function renderParticipants() {
-      const table = document.getElementById("participantsTable");
+    // Сортировка: у кого больше ауры — выше в списке
+    function sortByAuraDesc() {
+      participants.sort((a, b) => numericScore(b) - numericScore(a));
+    }
 
-      if (participants.length === 0) {
-        table.innerHTML = `
-          <tr>
-            <td class="empty" colspan="3">Пока нет участников</td>
-          </tr>
-        `;
+    // Сохранение и перерисовка (обновления в UI)
+    function saveData() {
+      localStorage.setItem('participantsTable', JSON.stringify(participants));
+    }
+
+    function renderTable() {
+      const tbody = document.querySelector('#participantsTable tbody');
+      tbody.innerHTML = '';
+      for (const p of participants) {
+        const tr = document.createElement('tr');
+        tr.dataset.id = p.id;
+
+        // Имя
+        const nameTd = document.createElement('td');
+        nameTd.textContent = p.name;
+
+        // Очки
+        const scoreTd = document.createElement('td');
+        const bar = document.createElement('span');
+        bar.className = 'aura-bar';
+        const scoreNum = Number(p.score);
+        // Ширина бара: допустимы любые числовые значения; обрабатываем нечисловые как 0
+        const w = Number.isFinite(scoreNum) ? Math.max(0, scoreNum) : 0;
+        bar.style.width = w + 'px';
+        bar.style.background = auraColor(p.score);
+        bar.textContent = p.score;
+        scoreTd.appendChild(bar);
+
+        // Действия
+        const actionsTd = document.createElement('td');
+        const editBtn = document.createElement('button');
+        editBtn.textContent = 'Редактировать';
+        const delBtn = document.createElement('button');
+        delBtn.textContent = 'Удалить';
+        actionsTd.appendChild(editBtn);
+        actionsTd.appendChild(delBtn);
+
+        // Редактирование строки
+        editBtn.addEventListener('click', () => {
+          if (tr.dataset.editing === 'true') return;
+          tr.dataset.editing = 'true';
+          // заменить ячейки на поля редактирования
+          nameTd.innerHTML = '';
+          scoreTd.innerHTML = '';
+
+          const nameInput = document.createElement('input');
+          nameInput.className = 'edit-input';
+          nameInput.value = p.name;
+          nameTd.appendChild(nameInput);
+
+          const scoreInput = document.createElement('input');
+          scoreInput.className = 'edit-input';
+          scoreInput.value = String(p.score);
+          scoreTd.appendChild(scoreInput);
+
+          actionsTd.innerHTML = '';
+          const saveBtn = document.createElement('button');
+          saveBtn.textContent = 'Сохранить';
+          const cancelBtn = document.createElement('button');
+          cancelBtn.textContent = 'Отмена';
+          actionsTd.appendChild(saveBtn);
+          actionsTd.appendChild(cancelBtn);
+
+          saveBtn.addEventListener('click', () => {
+            const newName = nameInput.value.trim();
+            const newScore = scoreInput.value.trim();
+            if (!newName) {
+              alert('Имя не может быть пустым');
+              return;
+            }
+            const parsed = Number(newScore);
+            // Разрешаем любые значения; если не число, сохраняем как строку
+            p.name = newName;
+            p.score = Number.isNaN(parsed) ? newScore : parsed;
+
+            // Применяем сортировку и сохраняем
+            sortByAuraDesc();
+            saveData();
+            renderTable();
+          });
+
+          cancelBtn.addEventListener('click', () => {
+            renderTable();
+          });
+        });
+
+        delBtn.addEventListener('click', () => {
+          if (confirm(`Удалить участника "${p.name}"?`)) {
+            participants = participants.filter(x => x.id !== p.id);
+            sortByAuraDesc();
+            saveData();
+            renderTable();
+          }
+        });
+
+        tr.appendChild(nameTd);
+        tr.appendChild(scoreTd);
+        tr.appendChild(actionsTd);
+        tbody.appendChild(tr);
+      }
+    }
+
+    // Цвет ауры: динамичный диапазон
+    function auraColor(score) {
+      const n = Number(score);
+      const val = Number.isNaN(n) ? 0 : n;
+      const hue = 210 - (val * 2.1); // любая величина
+      const h = ((hue % 360) + 360) % 360;
+      return `hsl(${h}, 90%, 60%)`;
+    }
+
+    // Добавление участника
+    document.getElementById('addBtn').addEventListener('click', () => {
+      const name = document.getElementById('nameInput').value.trim();
+      const scoreRaw = document.getElementById('scoreInput').value.trim();
+      if (!name) {
+        alert('Введите имя участника');
         return;
       }
+      // Разрешаем любое числовое значение; если не число, сохраняем как строку
+      const scoreParsed = Number(scoreRaw);
+      const score = Number.isNaN(scoreParsed) ? scoreRaw : scoreParsed;
 
-      // Сортировка по очкам: больше очков — выше в списке.
-      const sorted = [...participants].sort((a, b) => b.aura - a.aura);
+      const newP = { id: nextId++, name, score };
+      participants.push(newP);
+      // Сортируем и сохраняем
+      sortByAuraDesc();
+      saveData();
+      renderTable();
 
-      for (const [index, participant] of sorted.entries()) {
-        const aura = Math.max(0, Math.min(100, Number(participant.aura) || 0));
-        const row = document.createElement("tr");
+      // Очистить поля
+      document.getElementById('nameInput').value = '';
+      document.getElementById('scoreInput').value = '';
+    });
 
-        const rankCell = document.createElement("td");
-        rankCell.className = "rank";
-        rankCell.textContent = index + 1;
-
-        const nameCell = document.createElement("td");
-        nameCell.textContent = participant.name;
-
-        const auraCell = document.createElement("td");
-        const auraLayout = document.createElement("div");
-        auraLayout.className = "aura-cell";
-
-        const track = document.createElement("div");
-        track.className = "aura-track";
-
-        const bar = document.createElement("div");
-        bar.className = "aura-bar";
-        bar.style.width = `${aura}%`;
-        bar.style.backgroundColor = getAuraColor(aura);
-
-        const value = document.createElement("span");
-        value.className = "aura-value";
-        value.textContent = aura;
-
-        track.appendChild(bar);
-        auraLayout.append(track, value);
-        auraCell.appendChild(auraLayout);
-
-        row.append(rankCell, nameCell, auraCell);
-        table.appendChild(row);
+    // Применить JSON (импорт)
+    document.getElementById('applyJsonBtn').addEventListener('click', () => {
+      const text = document.getElementById('jsonEditor').value;
+      try {
+        const arr = JSON.parse(text);
+        if (!Array.isArray(arr)) throw new Error('JSON должен быть массивом объектов');
+        const cleaned = arr.map((item, idx) => {
+          const id = typeof item.id === 'number' ? item.id : idx + 1;
+          const name = String(item.name ?? '');
+          // допускаем любые значения score
+          const raw = item.score;
+          const num = Number(raw);
+          const score = Number.isNaN(num) ? raw : num;
+          return { id, name, score };
+        });
+        if (cleaned.length === 0) {
+          alert('Импортируемый массив пуст');
+          return;
+        }
+        participants = cleaned;
+        nextId = (participants.reduce((m, p) => Math.max(m, p.id), 0) || 0) + 1;
+        sortByAuraDesc();
+        saveData();
+        renderTable();
+        document.getElementById('jsonEditor').value = '';
+      } catch (err) {
+        alert('Ошибка JSON: ' + err.message);
       }
+    });
+
+    // Экспортировать JSON
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const json = JSON.stringify(participants, null, 2);
+      document.getElementById('exportArea').value = json;
+    });
+
+    // Сортировка по ауре через кнопку
+    document.getElementById('sortBtn')?.addEventListener('click', () => {
+      sortByAuraDesc();
+      saveData();
+      renderTable();
+    });
+
+    // Загрузка данных
+    function loadData() {
+      const raw = localStorage.getItem('participantsTable');
+      if (raw) {
+        try {
+          const data = JSON.parse(raw);
+          if (Array.isArray(data)) {
+            participants = data;
+            nextId = data.reduce((m, p) => Math.max(m, p.id || 0), 0) + 1;
+            return;
+          }
+        } catch (e) {
+          // продолжим примерами
+        }
+      }
+      // Примеры
+      participants = [
+        { name: "Олег", score: 1500 },
+      { name: "Маша", score: 1685 },
+      { name: "Арсений", score: 1700 },
+       { name: "Мира", score: 100 },
+        { name: "Миша", score: 100 },
+              { name: "Анна", score: 0 },
+                    { name: "Даша", score: 1500 },
+                          { name: "Матвей", score: 1000 },
+      { name: "Ваня", score: 1500 }
+      ];
+      nextId = 4;
+      saveData();
     }
 
-    renderParticipants();
+    // Инициализация
+    function init() {
+      loadData();
+      sortByAuraDesc();
+      renderTable();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
   </script>
 </body>
 </html>
