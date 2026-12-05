@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Таблица ауры</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 40px 20px;
+      color: #f5f3ff;
+      font-family: Arial, sans-serif;
+      background:
+        radial-gradient(ellipse at top, #30204c 0%, transparent 55%),
+        #100d18;
+    }
+
+    .container {
+      width: min(760px, 100%);
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: clamp(32px, 7vw, 52px);
+      text-align: center;
+    }
+
+    .subtitle {
+      margin: 0 0 30px;
+      color: #b7acc9;
+      text-align: center;
+    }
+
+    .panel {
+      padding: 24px;
+      border: 1px solid #443454;
+      border-radius: 20px;
+      background: rgba(31, 24, 42, 0.9);
+      box-shadow: 0 18px 60px #0005;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    input {
+      min-width: 0;
+      padding: 12px 14px;
+      color: #f5f3ff;
+      font: inherit;
+      border: 1px solid #554467;
+      border-radius: 10px;
+      outline: none;
+      background: #191322;
+    }
+
+    input:focus {
+      border-color: #b88aff;
+    }
+
+    .add-form input {
+      flex: 1;
+    }
+
+    button {
+      padding: 11px 15px;
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #8d5be8;
+    }
+
+    button:hover {
+      filter: brightness(1.12);
+    }
+
+    .participant {
+      display: grid;
+      grid-template-columns: 42px minmax(100px, 1fr) 120px auto;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid #392e46;
+    }
+
+    .participant:last-child {
+      border-bottom: 0;
+    }
+
+    .rank {
+      color: #bba8d5;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .name-input {
+      width: 100%;
+    }
+
+    .points-input {
+      width: 100%;
+      text-align: right;
+    }
+
+    .delete-button {
+      padding: 10px 12px;
+      background: #533747;
+    }
+
+    .total {
+      margin-top: 20px;
+      color: #c9b8df;
+      text-align: right;
+    }
+
+    .empty {
+      padding: 24px 0;
+      color: #b7acc9;
+      text-align: center;
+    }
+
+    @media (max-width: 540px) {
+      body {
+        padding: 24px 12px;
+      }
+
+      .panel {
+        padding: 16px;
+      }
+
+      .participant {
+        grid-template-columns: 28px minmax(80px, 1fr) 85px auto;
+        gap: 7px;
+      }
+
+      .delete-button {
+        padding: 10px;
+      }
+
+      .add-form {
+        flex-wrap: wrap;
+      }
+
+      .add-form input {
+        flex-basis: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>✨ Таблица ауры</h1>
+    <p class="subtitle">Участники и их очки ауры</p>
+
+    <section class="panel">
+      <form class="add-form" id="addForm">
+        <input
+          id="newName"
+          type="text"
+          placeholder="Имя участника"
+          maxlength="40"
+          required
+        >
+        <input
+          id="newPoints"
+          type="number"
+          placeholder="Очки"
+          value="0"
+          step="1"
+        >
+        <button type="submit">Добавить</button>
+      </form>
+
+      <div id="participantsList"></div>
+      <div class="total" id="total"></div>
+    </section>
+  </main>
+
+  <script>
+    // Начальный список участников.
+    // Измените имена и очки здесь, если хотите задать другие значения.
+    const participants = [
+      { name: "Алекс", points: 120 },
+      { name: "Мира", points: 95 },
+      { name: "Даня", points: 70 }
+    ];
+
+    const storageKey = "auraParticipants";
+
+    // Если данные уже сохранялись в этом браузере, загружаем их.
+    let savedParticipants;
+
+    try {
+      savedParticipants = JSON.parse(localStorage.getItem(storageKey));
+    } catch {
+      savedParticipants = null;
+    }
+
+    let people = Array.isArray(savedParticipants)
+      ? savedParticipants
+      : participants;
+
+    const list = document.getElementById("participantsList");
+    const total = document.getElementById("total");
+    const addForm = document.getElementById("addForm");
+
+    function save() {
+      localStorage.setItem(storageKey, JSON.stringify(people));
+    }
+
+    function render() {
+      // Сортируем по очкам: больше очков — выше в рейтинге.
+      people.sort((a, b) => Number(b.points) - Number(a.points));
+      list.replaceChildren();
+
+      if (people.length === 0) {
+        const message = document.createElement("div");
+        message.className = "empty";
+        message.textContent = "Пока нет участников. Добавьте первого!";
+        list.append(message);
+      }
+
+      people.forEach((person, index) => {
+        const row = document.createElement("div");
+        row.className = "participant";
+
+        const rank = document.createElement("div");
+        rank.className = "rank";
+        rank.textContent = `#${index + 1}`;
+
+        const name = document.createElement("input");
+        name.className = "name-input";
+        name.type = "text";
+        name.maxLength = 40;
+        name.value = person.name;
+        name.setAttribute("aria-label", "Имя участника");
+        name.addEventListener("input", () => {
+          person.name = name.value;
+          save();
+        });
+
+        const points = document.createElement("input");
+        points.className = "points-input";
+        points.type = "number";
+        points.step = "1";
+        points.value = Number(person.points) || 0;
+        points.setAttribute("aria-label", "Очки ауры");
+        points.addEventListener("input", () => {
+          person.points = Number(points.value) || 0;
+          save();
+          render();
+        });
+
+        const remove = document.createElement("button");
+        remove.className = "delete-button";
+        remove.type = "button";
+        remove.textContent = "Удалить";
+        remove.addEventListener("click", () => {
+          people = people.filter(item => item !== person);
+          save();
+          render();
+        });
+
+        row.append(rank, name, points, remove);
+        list.append(row);
+      });
+
+      const sum = people.reduce(
+        (result, person) => result + (Number(person.points) || 0),
+        0
+      );
+
+      total.textContent =
+        `Участников: ${people.length} · Всего очков: ${sum}`;
+    }
+
+    addForm.addEventListener("submit", event => {
+      event.preventDefault();
+
+      const nameInput = document.getElementById("newName");
+      const pointsInput = document.getElementById("newPoints");
+      const name = nameInput.value.trim();
+
+      if (!name) return;
+
+      people.push({
+        name,
+        points: Number(pointsInput.value) || 0
+      });
+
+      save();
+      render();
+      addForm.reset();
+      pointsInput.value = "0";
+      nameInput.focus();
+    });
+
+    render();
+  </script>
+</body>
+</html>
